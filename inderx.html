@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simulador de Algoritmos de Ordenamiento</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body{
+      background:#f4f6f9;
+      color:#222;
+      padding:30px;
+    }
+
+    .container{
+      max-width:1100px;
+      margin:auto;
+      background:white;
+      padding:30px;
+      border-radius:15px;
+      box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:25px;
+      color:#1f4e79;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:25px;
+    }
+
+    .card{
+      background:#f9fafc;
+      padding:20px;
+      border-radius:12px;
+      border:1px solid #ddd;
+    }
+
+    label{
+      font-weight:bold;
+      display:block;
+      margin-top:12px;
+      margin-bottom:5px;
+    }
+
+    input, select{
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #ccc;
+    }
+
+    .buttons{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:20px;
+    }
+
+    button{
+      flex:1;
+      padding:12px;
+      border:none;
+      border-radius:10px;
+      background:#1f4e79;
+      color:white;
+      cursor:pointer;
+      transition:0.3s;
+      font-weight:bold;
+    }
+
+    button:hover{
+      background:#163a5a;
+    }
+
+    .output{
+      margin-top:25px;
+      background:#111827;
+      color:#e5e7eb;
+      padding:20px;
+      border-radius:10px;
+      min-height:250px;
+      overflow:auto;
+      white-space:pre-wrap;
+    }
+
+    canvas{
+      margin-top:20px;
+    }
+
+    @media(max-width:768px){
+      .grid{
+        grid-template-columns:1fr;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>Simulador de Algoritmos de Ordenamiento</h1>
+
+  <div class="grid">
+
+    <div class="card">
+
+      <label>Tipo de datos</label>
+      <select id="modoDatos">
+        <option value="manual">Manual</option>
+        <option value="aleatorio">Aleatorio</option>
+      </select>
+
+      <label>Ingrese números</label>
+      <input type="text" id="entrada"
+      placeholder="Ejemplo: 5 3 9 1 8">
+
+      <label>Cantidad aleatoria</label>
+      <input type="number" id="cantidad" placeholder="10">
+
+      <label>Modo de ejecución</label>
+      <select id="modoEjecucion">
+        <option value="paso">Paso a paso</option>
+        <option value="rapido">Rápido</option>
+      </select>
+
+      <div class="buttons">
+        <button onclick="ejecutar('Radix')">Radix Sort</button>
+        <button onclick="ejecutar('Shell')">Shell Sort</button>
+        <button onclick="ejecutar('Heap')">Heap Sort</button>
+      </div>
+
+      <div class="buttons">
+        <button onclick="graficar()">Ver gráfica</button>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <h3>Complejidad</h3>
+      <canvas id="grafica"></canvas>
+    </div>
+
+  </div>
+
+  <div class="output" id="salida">
+    Aquí aparecerán los resultados...
+  </div>
+
+</div>
+
+<script>
+
+  // =========================
+  // UTILIDADES
+  // =========================
+
+  function obtenerDatos() {
+
+    const modo = document.getElementById("modoDatos").value;
+
+    if(modo === "manual"){
+
+      const entrada = document.getElementById("entrada").value.trim();
+
+      if(!entrada){
+        alert("Ingrese números válidos");
+        return null;
+      }
+
+      return entrada.split(/[\s,]+/).map(Number);
+
+    } else {
+
+      const cantidad = parseInt(document.getElementById("cantidad").value);
+
+      if(isNaN(cantidad) || cantidad <= 0){
+        alert("Ingrese una cantidad válida");
+        return null;
+      }
+
+      let arr = [];
+
+      for(let i=0; i<cantidad; i++){
+        arr.push(Math.floor(Math.random()*100)+1);
+      }
+
+      return arr;
+    }
+  }
+
+  // =========================
+  // RADIX SORT
+  // =========================
+
+  function countingSort(arr, exp){
+
+    let output = new Array(arr.length).fill(0);
+    let count = new Array(10).fill(0);
+
+    for(let num of arr){
+      let index = Math.floor(num / exp);
+      count[index % 10]++;
+    }
+
+    for(let i=1; i<10; i++){
+      count[i] += count[i-1];
+    }
+
+    for(let i=arr.length-1; i>=0; i--){
+
+      let index = Math.floor(arr[i] / exp);
+
+      output[count[index % 10]-1] = arr[i];
+      count[index % 10]--;
+    }
+
+    for(let i=0; i<arr.length; i++){
+      arr[i] = output[i];
+    }
+  }
+
+  function radixSort(arr){
+
+    let pasos = [];
+
+    let max = Math.max(...arr);
+
+    for(let exp=1; Math.floor(max/exp)>0; exp*=10){
+
+      countingSort(arr, exp);
+
+      pasos.push(`Ordenando con exp=${exp}: [${arr}]`);
+    }
+
+    return pasos;
+  }
+
+  // =========================
+  // SHELL SORT
+  // =========================
+
+  function shellSort(arr){
+
+    let pasos = [];
+
+    let n = arr.length;
+    let gap = Math.floor(n/2);
+
+    while(gap > 0){
+
+      for(let i=gap; i<n; i++){
+
+        let temp = arr[i];
+        let j = i;
+
+        while(j >= gap && arr[j-gap] > temp){
+
+          arr[j] = arr[j-gap];
+          j -= gap;
+        }
+
+        arr[j] = temp;
+      }
+
+      pasos.push(`Gap ${gap}: [${arr}]`);
+
+      gap = Math.floor(gap/2);
+    }
+
+    return pasos;
+  }
+
+  // =========================
+  // HEAP SORT
+  // =========================
+
+  function heapify(arr, n, i){
+
+    let mayor = i;
+    let izq = 2*i + 1;
+    let der = 2*i + 2;
+
+    if(izq < n && arr[izq] > arr[mayor]){
+      mayor = izq;
+    }
+
+    if(der < n && arr[der] > arr[mayor]){
+      mayor = der;
+    }
+
+    if(mayor !== i){
+
+      [arr[i], arr[mayor]] = [arr[mayor], arr[i]];
+
+      heapify(arr, n, mayor);
+    }
+  }
+
+  function heapSort(arr){
+
+    let pasos = [];
+    let n = arr.length;
+
+    for(let i=Math.floor(n/2)-1; i>=0; i--){
+      heapify(arr, n, i);
+    }
+
+    pasos.push(`Heap inicial: [${arr}]`);
+
+    for(let i=n-1; i>0; i--){
+
+      [arr[0], arr[i]] = [arr[i], arr[0]];
+
+      heapify(arr, i, 0);
+
+      pasos.push(`Paso ${n-i}: [${arr}]`);
+    }
+
+    return pasos;
+  }
+
+  // =========================
+  // EXPLICACIONES
+  // =========================
+
+  function obtenerExplicacion(tipo){
+
+    if(tipo === "Radix"){
+      return `
+RADIX SORT
+- Ordena por dígitos.
+- No compara números directamente.
+- Complejidad: O(n*k)
+`;
+    }
+
+    if(tipo === "Shell"){
+      return `
+SHELL SORT
+- Usa saltos (gap).
+- Mejora el Insertion Sort.
+- Complejidad promedio: O(n log n)
+`;
+    }
+
+    return `
+HEAP SORT
+- Usa estructura Heap.
+- Muy eficiente.
+- Complejidad: O(n log n)
+`;
+  }
+
+  // =========================
+  // EJECUCIÓN
+  // =========================
+
+  function ejecutar(tipo){
+
+    const datos = obtenerDatos();
+
+    if(!datos) return;
+
+    let arr = [...datos];
+
+    let salida = document.getElementById("salida");
+
+    salida.innerHTML = "";
+
+    salida.innerHTML += obtenerExplicacion(tipo);
+
+    salida.innerHTML += `\nArreglo original: [${arr}]\n\n`;
+
+    let pasos = [];
+
+    if(tipo === "Radix"){
+      pasos = radixSort(arr);
+    }
+    else if(tipo === "Shell"){
+      pasos = shellSort(arr);
+    }
+    else{
+      pasos = heapSort(arr);
+    }
+
+    const modo = document.getElementById("modoEjecucion").value;
+
+    if(modo === "paso"){
+
+      pasos.forEach(p => {
+        salida.innerHTML += p + "\n";
+      });
+
+    } else {
+
+      salida.innerHTML += "(Modo rápido activado)\n";
+    }
+
+    salida.innerHTML += `\nResultado final: [${arr}]`;
+  }
+
+  // =========================
+  // GRÁFICA
+  // =========================
+
+  let chart;
+
+  function graficar(){
+
+    const tamaños = [10,50,100,200,500];
+    const tiempos = [];
+
+    tamaños.forEach(n => {
+
+      let arr = [];
+
+      for(let i=0; i<n; i++){
+        arr.push(Math.random()*1000);
+      }
+
+      let inicio = performance.now();
+
+      arr.sort((a,b)=>a-b);
+
+      let fin = performance.now();
+
+      tiempos.push(fin - inicio);
+    });
+
+    const ctx = document.getElementById("grafica");
+
+    if(chart){
+      chart.destroy();
+    }
+
+    chart = new Chart(ctx, {
+
+      type:'line',
+
+      data:{
+        labels:tamaños,
+
+        datasets:[{
+          label:'Tiempo de ejecución',
+          data:tiempos,
+          tension:0.3
+        }]
+      },
+
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{
+            display:true
+          }
+        }
+      }
+
+    });
+  }
+
+</script>
+
+</body>
+</html>
